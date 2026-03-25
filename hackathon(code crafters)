@@ -1,0 +1,311 @@
+import tkinter as tk
+from tkinter import messagebox, ttk
+import random
+import string
+import os
+from datetime import datetime
+from PIL import Image, ImageTk
+
+# ==========================================================
+# GLOBAL USER
+# ==========================================================
+
+current_username = ""
+
+# ==========================================================
+# CLEAR SCREEN
+# ==========================================================
+
+def clear_screen():
+    for widget in root.winfo_children():
+        widget.destroy()
+
+# ==========================================================
+# COPY USERNAME
+# ==========================================================
+
+def copy_username(username):
+    root.clipboard_clear()
+    root.clipboard_append(username)
+
+# ==========================================================
+# MEMORIES GALLERY FEATURE
+# ==========================================================
+
+def open_memories():
+
+    memory_window = tk.Toplevel(root)
+    memory_window.title("Memories Gallery")
+    memory_window.geometry("600x500")
+    memory_window.configure(bg="#E8F5E9")
+
+    tk.Label(memory_window,
+             text="🌿 Your Memories 🌿",
+             font=("Helvetica",18,"bold"),
+             bg="#E8F5E9").pack(pady=15)
+
+    gallery_frame = tk.Frame(memory_window,bg="#E8F5E9")
+    gallery_frame.pack(fill="both",expand=True)
+
+    folder_path = os.path.join("memories", current_username)
+
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    images = []
+
+    for file in os.listdir(folder_path):
+        if file.lower().endswith((".png",".jpg",".jpeg")):
+            images.append(os.path.join(folder_path,file))
+
+    if len(images)==0:
+
+        tk.Label(gallery_frame,
+                 text="No memories found in folder.",
+                 bg="#E8F5E9",
+                 font=("Arial",12)).pack(pady=20)
+        return
+
+    photo_refs = []
+
+    canvas = tk.Canvas(gallery_frame,bg="#E8F5E9")
+    scrollbar = ttk.Scrollbar(gallery_frame,orient="vertical",command=canvas.yview)
+
+    scroll_frame = tk.Frame(canvas,bg="#E8F5E9")
+
+    scroll_frame.bind("<Configure>", lambda e: canvas.configure(
+        scrollregion=canvas.bbox("all")
+    ))
+
+    canvas.create_window((0,0),window=scroll_frame,anchor="nw")
+    canvas.configure(yscrollcommand=scrollbar.set)
+
+    canvas.pack(side="left",fill="both",expand=True)
+    scrollbar.pack(side="right",fill="y")
+
+    for img_path in images:
+
+        try:
+
+            img = Image.open(img_path)
+            img = img.resize((180,180))
+
+            photo = ImageTk.PhotoImage(img)
+            photo_refs.append(photo)
+
+            frame = tk.Frame(scroll_frame,bg="#E8F5E9",padx=10,pady=10)
+            frame.pack()
+
+            tk.Label(frame,image=photo,bg="#E8F5E9").pack()
+            tk.Label(frame,
+                     text=os.path.basename(img_path),
+                     bg="#E8F5E9").pack()
+
+        except Exception as e:
+            print(e)
+
+# ==========================================================
+# JOURNAL SYSTEM
+# ==========================================================
+
+def open_journal():
+
+    clear_screen()
+
+    def save_entry():
+
+        text = journal_box.get("1.0", tk.END).strip()
+
+        if text == "":
+            messagebox.showwarning("Warning", "Journal entry is empty.")
+            return
+
+        date = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+        with open("journal_entries.txt", "a") as file:
+            file.write(f"\n----- {date} -----\n")
+            file.write(text + "\n")
+
+        journal_box.delete("1.0", tk.END)
+        messagebox.showinfo("Saved", "Journal Entry Saved!")
+
+    def view_entries():
+
+        try:
+            with open("journal_entries.txt", "r") as file:
+                data = file.read()
+        except:
+            data = "No journal entries yet."
+
+        view_window = tk.Toplevel(root)
+        view_window.title("Previous Entries")
+        view_window.geometry("600x400")
+
+        text = tk.Text(view_window)
+        text.pack(expand=True, fill="both")
+
+        text.insert("1.0", data)
+        text.config(state="disabled")
+
+    tk.Label(root,text="Personal Reflection Journal",
+             font=("Helvetica",20,"bold"),
+             bg="#E8F5E9").pack(pady=20)
+
+    global journal_box
+    journal_box = tk.Text(root,height=12,width=60)
+    journal_box.pack(pady=10)
+
+    tk.Button(root,text="Save Entry",
+              command=save_entry,bg="#66BB6A",fg="white").pack(pady=5)
+
+    tk.Button(root,text="View Entries",
+              command=view_entries,bg="#81C784",fg="white").pack(pady=5)
+
+    tk.Button(root,text="Back",
+              command=lambda: show_profile(current_username)).pack(pady=20)
+
+# ==========================================================
+# PROFILE PAGE
+# ==========================================================
+
+def show_profile(username):
+
+    global current_username
+    current_username=username
+
+    clear_screen()
+
+    tk.Label(root,text=f"Welcome {username}",
+             font=("Helvetica",20,"bold"),
+             bg="#E8F5E9").pack(pady=30)
+
+    tk.Button(root,text="Journal",width=22,height=2,bg="#A5D6A7",
+              command=open_journal).pack(pady=8)
+
+    tk.Button(root,text="Progress Chart",width=22,height=2,bg="#A5D6A7",
+              command=open_progress_chart).pack(pady=8)
+
+    tk.Button(root,text="Know Yourself",width=22,height=2,bg="#A5D6A7",
+              command=open_know_yourself).pack(pady=8)
+
+    tk.Button(root,text="Anti To-Do List",width=22,height=2,bg="#A5D6A7",
+              command=open_anti_todo).pack(pady=8)
+
+    tk.Button(root,text="Memories",width=22,height=2,bg="#A5D6A7",
+              command=open_memories).pack(pady=8)
+
+    tk.Button(root,text="Back to Home",bg="#66BB6A",fg="white",
+              command=show_home).pack(pady=20)
+
+# ==========================================================
+# ROLE + USERNAME SYSTEM (UNCHANGED FEATURES)
+# ==========================================================
+
+def choose_role():
+    clear_screen()
+
+    tk.Label(root,text="Select Your Role",
+             font=("Helvetica",20,"bold"),
+             bg="#E8F5E9").pack(pady=40)
+
+    tk.Button(root,text="Student",width=22,height=2,
+              bg="#A5D6A7",
+              command=lambda: generate_username("student")).pack(pady=15)
+
+    tk.Button(root,text="Volunteer",width=22,height=2,
+              bg="#66BB6A",fg="white",
+              command=lambda: generate_username("volunteer")).pack(pady=15)
+
+    tk.Button(root,text="Back",
+              command=show_home).pack(pady=20)
+
+def show_home():
+
+    clear_screen()
+
+    tk.Label(root,text="MindCare",
+             font=("Helvetica",24,"bold"),
+             bg="#E8F5E9").pack(pady=40)
+
+    tk.Label(root,text="New or Existing User?",
+             font=("Arial",12),
+             bg="#E8F5E9").pack(pady=10)
+
+    tk.Button(root,text="New User",width=22,height=2,
+              bg="#A5D6A7",
+              command=choose_role).pack(pady=10)
+
+    tk.Button(root,text="Existing User",width=22,height=2,
+              bg="#66BB6A",fg="white",
+              command=existing_user_login).pack(pady=10)
+
+# ==========================================================
+# USERNAME GENERATION
+# ==========================================================
+
+def generate_username(role):
+
+    clear_screen()
+
+    rand=''.join(random.choices(string.ascii_lowercase+string.digits,k=5))
+    username=f"{role}_{rand}"
+
+    tk.Label(root,text="Your Username",
+             font=("Helvetica",20,"bold"),
+             bg="#E8F5E9").pack(pady=40)
+
+    tk.Label(root,text=username,font=("Helvetica",18),
+             bg="#E8F5E9").pack(pady=10)
+
+    tk.Button(root,text="Copy Username",
+              bg="#66BB6A",fg="white",
+              command=lambda: copy_username(username)).pack(pady=10)
+
+    tk.Button(root,text="Continue",
+              bg="#66BB6A",fg="white",
+              command=lambda: show_profile(username)).pack(pady=10)
+
+# ==========================================================
+# LOGIN
+# ==========================================================
+
+def existing_user_login():
+
+    clear_screen()
+
+    tk.Label(root,text="Enter Your Username",
+             font=("Helvetica",18,"bold"),
+             bg="#E8F5E9").pack(pady=40)
+
+    username_entry=tk.Entry(root,font=("Arial",12),width=25)
+    username_entry.pack(pady=10)
+
+    def login():
+
+        username=username_entry.get().strip()
+
+        if username=="":
+            messagebox.showwarning("Warning","Enter your username")
+            return
+
+        show_profile(username)
+
+    tk.Button(root,text="Login",bg="#66BB6A",
+              fg="white",width=18,
+              command=login).pack(pady=10)
+
+    tk.Button(root,text="Back",
+              command=show_home).pack(pady=10)
+
+# ==========================================================
+# MAIN WINDOW
+# ==========================================================
+
+root=tk.Tk()
+root.title("MindCare")
+root.geometry("420x620")
+root.configure(bg="#E8F5E9")
+
+show_home()
+
+root.mainloop()
